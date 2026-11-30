@@ -2,5 +2,13 @@ name: Build ZMK firmware
 on: [push, pull_request, workflow_dispatch]
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      # The same script .githooks/pre-push runs before a push.
+      - name: Manifests, keymap and hook pairing
+        run: python3 ci/check.py
   build:
     uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3
