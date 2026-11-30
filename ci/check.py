@@ -30,20 +30,36 @@ def load_yaml(rel):
 
 def check_manifests():
     build = load_yaml("build.yaml")
-    if build is not None and not (isinstance(build, dict) and build.get("include")):
-        err("build.yaml: no `include` list, so CI would build nothing")
+    # The matrix is `include` rows, or the simple top-level `board` (and `shield`) arrays.
+    if build is not None and not (isinstance(build, dict) and (build.get("include") or build.get("board"))):
+        err("build.yaml: no `include` rows and no `board` list, so CI would build nothing")
     west = load_yaml("config/west.yml")
     if isinstance(west, dict):
         manifest = west.get("manifest") or {}
-        remotes = {r.get("name") for r in manifest.get("remotes", [])}
-        for p in manifest.get("projects", []):
-            if p.get("remote") not in remotes:
-                err(f"config/west.yml: project {p.get('name')} names unknown remote {p.get('remote')}")
+        remotes = {r.get("name") for r in manifest.get("remotes") or []}
+        default = (manifest.get("defaults") or {}).get("remote")
+        for p in manifest.get("projects") or []:
+            remote = p.get("remote", default)
+            if "url" not in p and remote not in remotes:
+                err(f"config/west.yml: project {p.get('name')} names unknown remote {remote}")
 
 
 def strip_comments(text):
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return re.sub(r"//[^\n]*", "", text)
+
+
+def keymap_node(text):
+    """The body of the `keymap { ... }` node, so a combo or macro elsewhere is not read as a layer."""
+    start = text.find("keymap {")
+    if start < 0:
+        return ""
+    depth = 0
+    for i in range(text.index("{", start), len(text)):
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        if depth == 0:
+            return text[start:i]
+    return text[start:]
 
 
 def check_keymap():
@@ -59,7 +75,7 @@ def check_keymap():
     indexes = sorted(int(v) for v in defs.values())
     if indexes != list(range(len(defs))):
         err(f"{path}: layer indexes {indexes} are not 0..{len(defs) - 1}")
-    layers = re.findall(r"\bbindings\s*=\s*<(.*?)>\s*;", text.split("keymap {", 1)[-1], flags=re.S)
+    layers = re.findall(r"\bbindings\s*=\s*<(.*?)>\s*;", keymap_node(text), flags=re.S)
     if len(layers) != len(defs):
         err(f"{path}: {len(defs)} layer defines but {len(layers)} layers in the keymap block")
     for i, body in enumerate(layers):
@@ -71,7 +87,8 @@ def check_keymap():
 
 def check_pairing():
     hook = ROOT / ".githooks/pre-push"
-    if not hook.is_file() or "ci/check.py" not in hook.read_text():
+    code = [l for l in hook.read_text().splitlines() if not l.lstrip().startswith("#")] if hook.is_file() else []
+    if not any(re.search(r"python3\s+\S*ci/check\.py", l) for l in code):
         err(".githooks/pre-push: missing, or it does not run ci/check.py")
     wf = ROOT / ".github/workflows/build.yml"
     try:
