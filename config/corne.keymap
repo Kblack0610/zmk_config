@@ -12,18 +12,16 @@
 #include <dt-bindings/zmk/bt.h>
 
 // Layer indexes. Order is precedence: a higher active layer wins.
-// F12 sits low so the mirror stack can put SPACE on its thumb; the mirror
-// layers sit below SYM so SYM can show its left half over them.
+// The mirror layers sit below SYM so SYM can show its left half over them.
 #define L_DEF   0
-#define L_F12   1  // travel toggle: super thumb sends F12
-#define L_MIRROR 2  // hold Esc: right-hand keys mirrored onto the left hand
-#define L_MSYM  3  // mirror + inner thumb: right half of SYM, mirrored
-#define L_MNUM  4  // mirror + outer thumb: right half of NUM, mirrored
-#define L_SYM   5
-#define L_NUM   6
-#define L_ARROW 7
-#define L_GAME  8
-#define L_GAME_FN 9
+#define L_MIRROR 1  // hold Esc: right-hand keys mirrored onto the left hand
+#define L_MSYM  2  // mirror + inner thumb: right half of SYM, mirrored
+#define L_MNUM  3  // mirror + outer thumb: right half of NUM, mirrored
+#define L_SYM   4
+#define L_NUM   5
+#define L_ARROW 6
+#define L_GAME  7
+#define L_GAME_FN 8
 
 // layer-taps: hold only when another key is pressed AND released inside the
 // hold, so rolls stay taps; quick-tap lets a tap-then-hold repeat (BSPC).
@@ -65,13 +63,6 @@
                         bindings = <&sys_reset>;
                         layers = <L_ARROW>;
                 };
-                // toggle the gaming layer: Y + BSPC (right/off-hand, no overlap
-                // with the reset combos; same combo also toggles it back off)
-                combo_gaming_toggle {
-                        timeout-ms = <50>;
-                        key-positions = <6 11>;
-                        bindings = <&tog L_GAME>;
-                };
         };
 
         keymap {
@@ -83,15 +74,6 @@
    &mo L_ARROW &kp A &kp S &kp D &kp F &kp G          &kp H    &kp J  &kp K     &kp L &kp COLON &kp SQT
    &kp LSHFT &mt LCTRL Z &mt LALT X &kp C &kp V &kp B  &kp N &kp M &kp COMMA &kp DOT &kp FSLH &kp SEMI
                 &mo L_NUM &kp LGUI &mt LCTRL TAB    &kp ENTER &kp SPACE &mo L_SYM
-                        >;
-                };
-                f12_super {
-                        // transparent everywhere except the super(LGUI) thumb -> F12
-                        bindings = <
-   &trans &trans &trans &trans &trans &trans   &trans &trans &trans &trans &trans &trans
-   &trans &trans &trans &trans &trans &trans   &trans &trans &trans &trans &trans &trans
-   &trans &trans &trans &trans &trans &trans   &trans &trans &trans &trans &trans &trans
-                  &trans &kp F12 &trans   &trans &trans &trans
                         >;
                 };
                 mirror {
@@ -144,7 +126,7 @@
                 };
                 arrow_misc {
                         bindings = <
-   &tog L_F12 &kp F1 &kp F2 &kp F3 &kp F4 &kp F5   &mkp LCLK &mmv MOVE_LEFT &mmv MOVE_DOWN &mmv MOVE_UP &mmv MOVE_RIGHT &mkp RCLK
+   &tog L_GAME &kp F1 &kp F2 &kp F3 &kp F4 &kp F5   &mkp LCLK &mmv MOVE_LEFT &mmv MOVE_DOWN &mmv MOVE_UP &mmv MOVE_RIGHT &mkp RCLK
    &none &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4     &msc SCRL_DOWN &kp LEFT &kp DOWN &kp UP &kp RIGHT &msc SCRL_UP
    &kp LSHFT &kp F6 &kp F7 &kp F10 &kp F11 &kp F12    &kp C_MUTE &kp C_PREV &kp C_VOL_DN &kp C_VOL_UP &kp C_NEXT &kp C_PP
       &none &trans &none   &none &none &none
@@ -153,7 +135,7 @@
                 gaming {
                         // left hand = instant plain keys for WASD gaming (no mod-taps),
                         // middle-left thumb = SPACE (jump); right hand transparent (mouse hand).
-                        // toggle on/off with the Y+BSPC combo. hold the key left of A
+                        // toggle on/off: hold the key left of A, tap ESC. hold the key left of A
                         // for gaming_fn (numbers + F-keys); CTRL stays on the thumb.
                         bindings = <
    &kp ESC   &kp Q &kp W &kp E &kp R &kp T   &trans &trans &trans &trans &trans &trans
@@ -164,9 +146,9 @@
                 };
                 gaming_fn {
                         // held from the gaming layer: 1-5 over QWERT, 6-0 over ASDFG,
-                        // F1-F5 over ZXCVB; thumbs and right hand fall through.
+                        // F1-F5 over ZXCVB; ESC leaves gaming; thumbs and right hand fall through.
                         bindings = <
-   &kp GRAVE &kp N1 &kp N2 &kp N3 &kp N4 &kp N5   &trans &trans &trans &trans &trans &trans
+   &tog L_GAME &kp N1 &kp N2 &kp N3 &kp N4 &kp N5   &trans &trans &trans &trans &trans &trans
    &trans    &kp N6 &kp N7 &kp N8 &kp N9 &kp N0   &trans &trans &trans &trans &trans &trans
    &trans    &kp F1 &kp F2 &kp F3 &kp F4 &kp F5   &trans &trans &trans &trans &trans &trans
                         &trans &trans &trans      &trans &trans &trans
