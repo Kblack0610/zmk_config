@@ -3,7 +3,7 @@
 
 The firmware build (the reusable zmk workflow in build.yml) needs the Zephyr toolchain and stays CI only.
 These checks catch the cheap reds first: a broken YAML manifest, a layer with the wrong key count,
-an undefined layer name, and a hook or CI job that no longer runs this script. Usage: ci/check.py [root]
+an undefined layer name, a layer key a conditional layer cancels, and a hook or CI job that no longer runs this script. Usage: ci/check.py [root]
 """
 import re
 import sys
@@ -83,6 +83,11 @@ def check_keymap():
             err(f"{path}: layer {i} has {body.count('&')} bindings, a Corne needs {KEYS}")
     for name in sorted(set(re.findall(r"\bL_\w+", text)) - set(defs)):
         err(f"{path}: {name} is used but not defined")
+    # ZMK turns a then-layer off on every layer change unless all its if-layers are on, so a
+    # key bound to that layer turns it on and it drops at once (bf612e7 killed the SYM thumb).
+    for then in re.findall(r"then-layer\s*=\s*<\s*(\w+)\s*>", text):
+        if re.search(rf"&(?:mo|lt|tog|to|sl)\s+{then}\b", text):
+            err(f"{path}: {then} is a conditional then-layer and also bound to a key, so the key cannot hold it on")
 
 
 def check_pairing():
